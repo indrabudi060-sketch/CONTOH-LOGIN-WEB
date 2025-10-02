@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login / Daftar</title>
+<style>
+html, body{margin:0;padding:0;font-family:'Segoe UI',sans-serif;width:100%;overflow-x:hidden;}
+body{min-height:100vh;display:flex;justify-content:center;align-items:center;background:linear-gradient(135deg,#0d1b2a,#1b263b,#415a77);}
+.container{background:rgba(0,0,0,0.6);backdrop-filter:blur(12px);padding:30px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.6);width:100%;max-width:380px;text-align:center;color:#fff;animation:fadeIn 1s ease;}
+h2{margin-bottom:20px;font-size:26px;letter-spacing:1px;}
+input{width:100%;padding:12px;margin:10px 0;border:none;border-radius:10px;outline:none;font-size:14px;background:rgba(255,255,255,0.1);color:#fff;transition:0.3s;}
+input::placeholder{color:#aaa;}
+input:focus{background:rgba(255,255,255,0.2);transform:scale(1.02);}
+.btn{width:100%;padding:12px;margin:12px 0;border:none;border-radius:30px;font-size:15px;font-weight:bold;cursor:pointer;background:linear-gradient(135deg,#007bff,#0056b3);color:#fff;transition:0.3s;}
+.btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.4);}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#444;font-weight:600;border-radius:30px;margin-top:15px;transition:0.3s;}
+.google-btn:hover{background:#eee;transform:scale(1.03);}
+.google-btn img{width:20px;height:20px;}
+.toggle{margin-top:15px;font-size:14px;}
+.toggle span{color:#4fc3f7;cursor:pointer;font-weight:bold;}
+@keyframes fadeIn{from{opacity:0;transform:scale(0.9);}to{opacity:1;transform:scale(1);}}
+.notif{position:fixed;top:20px;right:20px;background:#222;color:#fff;padding:12px 20px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.5);opacity:0;transform:translateY(-20px);transition:0.3s;}
+.notif.show{opacity:1;transform:translateY(0);}
+.notif.success{background:#28a745;}
+.notif.error{background:#dc3545;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2 id="form-title">Masuk</h2>
+<input type="email" id="email" placeholder="Email">
+<input type="password" id="password" placeholder="Password">
+<button class="btn" id="mainBtn">Login</button>
+<button class="btn google-btn" id="googleBtn">
+<img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google Logo">
+Masuk dengan Google
+</button>
+<div class="toggle" id="toggle">
+Belum punya akun? <span onclick="toggleForm()">Daftar</span>
+</div>
+</div>
+<div id="notif" class="notif"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBGApKcYE5C6X6c-FL9kQfhuMWgNc42YvA",
+  authDomain: "bagi-bagi-link-download.firebaseapp.com",
+  projectId: "bagi-bagi-link-download",
+  storageBucket: "bagi-bagi-link-download.firebasestorage.app",
+  messagingSenderId: "423813714588",
+  appId: "1:423813714588:web:b871c946cbd150e8051359",
+  measurementId: "G-8M18ETVKMK"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+let isLogin = true;
+const emailInput = document.getElementById('email');
+const passInput = document.getElementById('password');
+const mainBtn = document.getElementById('mainBtn');
+const googleBtn = document.getElementById('googleBtn');
+const formTitle = document.getElementById('form-title');
+const toggle = document.getElementById('toggle');
+const notif = document.getElementById('notif');
+
+function showNotif(msg,type="success"){notif.textContent=msg;notif.className="notif show "+type;setTimeout(()=>notif.className="notif",3000);}
+
+window.toggleForm = function(){
+  if(isLogin){
+    formTitle.textContent='Daftar';
+    toggle.innerHTML='Sudah punya akun? <span onclick="toggleForm()">Masuk</span>';
+    mainBtn.textContent='Daftar';
+  } else {
+    formTitle.textContent='Masuk';
+    toggle.innerHTML='Belum punya akun? <span onclick="toggleForm()">Daftar</span>';
+    mainBtn.textContent='Login';
+  }
+  isLogin = !isLogin;
+}
+
+mainBtn.addEventListener("click",()=>{
+  const email=emailInput.value,password=passInput.value;
+  if(isLogin){
+    signInWithEmailAndPassword(auth,email,password)
+      .then(user=>{
+        showNotif("Login sukses: "+user.user.email,"success");
+        setTimeout(()=>{window.location.href="dashboard.html"},1500);
+      })
+      .catch(err=>showNotif("Error: "+err.message,"error"));
+  } else {
+    createUserWithEmailAndPassword(auth,email,password)
+      .then(user=>{
+        showNotif("Akun berhasil dibuat: "+user.user.email,"success");
+        setTimeout(()=>{window.location.href="dashboard.html"},1500);
+      })
+      .catch(err=>showNotif("Error: "+err.message,"error"));
+  }
+});
+
+googleBtn.addEventListener("click",()=>{signInWithRedirect(auth,provider);});
+
+getRedirectResult(auth)
+  .then(result=>{
+    if(result.user){
+      showNotif("Login Google sukses: "+result.user.displayName,"success");
+      setTimeout(()=>{window.location.href="dashboard.html"},1500);
+    }
+  })
+  .catch(err=>showNotif("Error: "+err.message,"error"));
+</script>
+</body>
+</html>
